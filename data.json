@@ -31,9 +31,133 @@
     {
       "id": "player_9bddb740-e6af-4a8e-b39f-79e5ee056df8",
       "name": "Goenks"
+    },
+    {
+      "id": "player_1f470540-1c78-4772-8e00-4d6f6f6b24a5",
+      "name": "sarvesh"
     }
   ],
   "games": [
+    {
+      "id": "game_757710f7-0ffa-4087-af51-6798efe78b02",
+      "name": "Game",
+      "date": "2026-12-01",
+      "createdAt": "2026-11-30T22:17:08.226Z",
+      "buyIn": 100,
+      "chipValue": 0.5,
+      "results": [
+        {
+          "playerId": "p1",
+          "buyIns": 1,
+          "finalChips": 60,
+          "invested": 100,
+          "finalValue": 30,
+          "profit": -70
+        },
+        {
+          "playerId": "player_cb91154b-f47b-4f98-b98e-d68b34f2d5c0",
+          "buyIns": 2,
+          "finalChips": 385,
+          "invested": 200,
+          "finalValue": 192.5,
+          "profit": -7.5
+        },
+        {
+          "playerId": "player_6a95b0f8-2729-476a-99c7-b37bf2679fae",
+          "buyIns": 1.5,
+          "finalChips": 190,
+          "invested": 150,
+          "finalValue": 95,
+          "profit": -55
+        },
+        {
+          "playerId": "player_1f470540-1c78-4772-8e00-4d6f6f6b24a5",
+          "buyIns": 1,
+          "finalChips": 465,
+          "invested": 100,
+          "finalValue": 232.5,
+          "profit": 132.5
+        }
+      ]
+    },
+    {
+      "id": "game_14e904ee-09fb-48dd-831d-6ccdb7ebe5ec",
+      "name": "saddam 2",
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T16:03:00.492Z",
+      "buyIn": 100,
+      "chipValue": 0.5,
+      "results": [
+        {
+          "playerId": "p1",
+          "buyIns": 2,
+          "finalChips": 910,
+          "invested": 200,
+          "finalValue": 455,
+          "profit": 255
+        },
+        {
+          "playerId": "player_cb91154b-f47b-4f98-b98e-d68b34f2d5c0",
+          "buyIns": 3,
+          "finalChips": 90,
+          "invested": 300,
+          "finalValue": 45,
+          "profit": -255
+        }
+      ]
+    },
+    {
+      "id": "game_52d90f61-6121-4ff1-ad9e-f8c04f5ac5d3",
+      "name": "sadddam",
+      "date": "2026-11-26",
+      "createdAt": "2026-11-26T15:31:11.887Z",
+      "buyIn": 100,
+      "chipValue": 0.5,
+      "results": [
+        {
+          "playerId": "player_cb91154b-f47b-4f98-b98e-d68b34f2d5c0",
+          "buyIns": 4,
+          "finalChips": 640,
+          "invested": 400,
+          "finalValue": 320,
+          "profit": -80
+        },
+        {
+          "playerId": "p1",
+          "buyIns": 3,
+          "finalChips": 760,
+          "invested": 300,
+          "finalValue": 380,
+          "profit": 80
+        }
+      ]
+    },
+    {
+      "id": "game_a3d85cce-9c77-4f1f-b281-3baba263898f",
+      "name": "Game",
+      "date": "2026-11-20",
+      "createdAt": "2026-11-20T19:40:46.854Z",
+      "buyIn": 80,
+      "chipValue": 0.5,
+      "results": [
+        {
+          "playerId": "player_cb91154b-f47b-4f98-b98e-d68b34f2d5c0",
+          "buyIns": 6,
+          "finalChips": 1550,
+          "invested": 480,
+          "finalValue": 775,
+          "profit": 295
+        },
+        {
+          "playerId": "p1",
+          "buyIns": 8,
+          "finalChips": 690,
+          "invested": 640,
+          "finalValue": 345,
+          "profit": -295
+        }
+      ]
+    },
     {
       "id": "game_564d6cc8-8fe0-4858-848f-e4cab1b2f42a",
       "name": "renao poker",
