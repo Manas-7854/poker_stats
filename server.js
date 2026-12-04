@@ -5,7 +5,9 @@ const path = require('node:path');
 const T = require('./shared');
 const dataPath = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 
-function readData() {
+const validSettlementAmount = amount => Number.isFinite(amount) && Math.abs(amount) >= 0.01 && Number.isSafeInteger(Math.round(amount * 100)) && Math.abs(amount * 100 - Math.round(amount * 100)) < 0.000001;
+
+function readData(normalize = true) {
   let data;
   try { data = JSON.parse(fs.readFileSync(dataPath, 'utf8')); }
   catch (error) {
@@ -23,13 +25,25 @@ function readData() {
     if (!game || typeof game.id !== 'string' || gameIds.has(game.id) || !Array.isArray(game.results) || game.results.some(r => !r || !ids.has(r.playerId) || typeof (r.profit ?? r.amount) !== 'number' || !Number.isFinite(r.profit ?? r.amount))) throw Error('Invalid game records in data.json. Repair the file before saving.');
     gameIds.add(game.id);
   }
+  if (data.settlements !== undefined) {
+    if (!Array.isArray(data.settlements)) throw Error('Invalid settlements in data.json. Repair the file before saving.');
+    const settlementIds = new Set();
+    for (const payment of data.settlements) {
+      const validPlayer = payment && (payment.playerId !== undefined ? ids.has(payment.playerId) : ids.has(payment.fromPlayerId) && ids.has(payment.toPlayerId) && payment.fromPlayerId !== payment.toPlayerId && payment.amount > 0);
+      if (!payment || typeof payment.id !== 'string' || settlementIds.has(payment.id) || !validPlayer || !validSettlementAmount(payment.amount) || typeof payment.createdAt !== 'string' || !Number.isFinite(Date.parse(payment.createdAt))) throw Error('Invalid settlement records in data.json. Repair the file before saving.');
+      settlementIds.add(payment.id);
+    }
+  }
+  return normalize ? normalizeData(data) : data;
+}
+function normalizeData(data) {
   const players = [], aliases = new Map();
   for (const player of data.players) {
     const existing = T.findPlayer(players, player.name);
     aliases.set(player.id, existing?.id || player.id);
     if (!existing) players.push({...player, name: player.name.trim()});
   }
-  return {...data, players, games: data.games.map(g => ({...g, results: g.results.map(r => ({...r, playerId: aliases.get(r.playerId)}))}))};
+  return {...data, players, games: data.games.map(g => ({...g, results: g.results.map(r => ({...r, playerId: aliases.get(r.playerId)}))})), ...(data.settlements === undefined ? {} : {settlements:data.settlements.map(s=>s.playerId !== undefined ? {...s,playerId:aliases.get(s.playerId)} : {...s,fromPlayerId:aliases.get(s.fromPlayerId),toPlayerId:aliases.get(s.toPlayerId)})})};
 }
 function writeData(data) {
   if (fs.existsSync(dataPath) && !fs.existsSync(`${dataPath}.bak`)) fs.copyFileSync(dataPath, `${dataPath}.bak`, fs.constants.COPYFILE_EXCL);
@@ -51,6 +65,25 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/api/data') return send(res, 200, readData());
+    if (req.method === 'POST' && url.pathname === '/api/settlements') {
+      let body = '';
+      for await (const chunk of req) {
+        body += chunk;
+        if (Buffer.byteLength(body) > 10000) return send(res, 413, {error: 'Settlement is too large.'});
+      }
+      let input;
+      try { input = JSON.parse(body); } catch { return send(res, 400, {error: 'Invalid JSON.'}); }
+      const data = readData(false), view = normalizeData(data);
+      if (!input || !view.players.some(p=>p.id===input.playerId)) return send(res, 400, {error: 'Choose an existing player.'});
+      if (!validSettlementAmount(input.amount)) return send(res, 400, {error: 'Enter a nonzero settlement amount with at most two decimal places.'});
+      const {balances} = T.calculateSettlements(view.players,view.games,view.settlements);
+      const balance = balances.find(b=>b.playerId===input.playerId).amount;
+      if (Math.round(input.amount * 100) !== Math.round(balance * 100)) return send(res, 409, {error: 'The outstanding balance has changed. Review the updated amount before settling.'});
+      const settlement = {id:T.generateId('settlement'),playerId:input.playerId,amount:Math.round(input.amount * 100)/100,createdAt:new Date().toISOString()};
+      data.settlements = [...(data.settlements || []),settlement];
+      writeData(data);
+      return send(res, 201, {settlement});
+    }
     if (req.method === 'POST' && url.pathname === '/api/games') {
       let body = '';
       for await (const chunk of req) {

@@ -41,12 +41,30 @@
     }
     return {...s,winRate:s.gamesPlayed ? s.wins/s.gamesPlayed*100 : 0,averageProfit:s.gamesPlayed ? s.netProfit/s.gamesPlayed : 0};
   }
+  function calculateSettlements(players, games, settlements = []) {
+    const balances = players.map(p => {
+      const exact = calculatePlayerStats(p.id,games).netProfit * 100;
+      return {playerId:p.id,exact,paise:Math.floor(exact)};
+    });
+    // Distribute fractional paise together so rounding preserves the table's total.
+    const remainder = Math.round(balances.reduce((sum,b)=>sum+b.exact,0)) - balances.reduce((sum,b)=>sum+b.paise,0);
+    [...balances].sort((a,b)=>(b.exact-b.paise)-(a.exact-a.paise) || a.playerId.localeCompare(b.playerId)).slice(0,remainder).forEach(b=>b.paise++);
+    const byId = new Map(balances.map(b=>[b.playerId,b]));
+    for (const settlement of settlements) {
+      if (settlement.playerId !== undefined) byId.get(settlement.playerId).paise -= Math.round(settlement.amount * 100);
+      else {
+        byId.get(settlement.fromPlayerId).paise += Math.round(settlement.amount * 100);
+        byId.get(settlement.toPlayerId).paise -= Math.round(settlement.amount * 100);
+      }
+    }
+    return {balances:balances.map(b=>({playerId:b.playerId,amount:b.paise/100})),toPay:balances.reduce((sum,b)=>sum+Math.max(0,-b.paise),0)/100,toReceive:balances.reduce((sum,b)=>sum+Math.max(0,b.paise),0)/100};
+  }
   async function request(url, options) {
     const response = await fetch(url, options);
     const data = await response.json();
     if (!response.ok) throw Error(data.error || 'Request failed. Please try again.');
     return data;
   }
-  const api = {EPSILON,key,findPlayer,generateId,escapeHtml,money,tone,calculateGame,calculatePlayerStats,fetchData:()=>request('/api/data'),saveGame:game=>request('/api/games',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(game)}),deleteGame:id=>request(`/api/games/${encodeURIComponent(id)}`,{method:'DELETE'})};
+  const api = {EPSILON,key,findPlayer,generateId,escapeHtml,money,tone,calculateGame,calculatePlayerStats,calculateSettlements,fetchData:()=>request('/api/data'),saveGame:game=>request('/api/games',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(game)}),deleteGame:id=>request(`/api/games/${encodeURIComponent(id)}`,{method:'DELETE'}),settleBalance:balance=>request('/api/settlements',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(balance)})};
   if (typeof module !== 'undefined') module.exports = api; else root.Tracker = api;
 })(globalThis);

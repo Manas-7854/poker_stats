@@ -16,6 +16,31 @@ test('chip conversion, fractional buy-ins, precision and stats',()=>{
   assert.ok(Math.abs(fractional.results.reduce((s,r)=>s+r.profit,0))<0.01);
   for(const rows of [[{buyIns:1,finalChips:1}],[{buyIns:1,finalChips:''},{buyIns:1,finalChips:1}],[{buyIns:0.3,finalChips:1},{buyIns:1,finalChips:1}],[{buyIns:1,finalChips:0},{buyIns:1,finalChips:0}]]) assert.throws(()=>T.calculateGame(500,rows));
 });
+test('settlements track each person independently without changing lifetime results',()=>{
+  const players=[{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}];
+  const games=[{results:[{playerId:'a',profit:100.01},{playerId:'b',amount:-60},{playerId:'c',profit:-40.01}]}];
+  const original=structuredClone({players,games}), stats=T.calculatePlayerStats('a',games);
+  const plan=T.calculateSettlements(players,games);
+  assert.equal(plan.toPay,100.01);assert.equal(plan.toReceive,100.01);
+  assert.deepEqual(plan.balances,[{playerId:'a',amount:100.01},{playerId:'b',amount:-60},{playerId:'c',amount:-40.01}]);
+  assert.equal(plan.transfers,undefined);
+  const partial=T.calculateSettlements(players,games,[{playerId:'b',amount:-60}]);
+  assert.equal(partial.toPay,40.01);assert.equal(partial.toReceive,100.01);
+  assert.deepEqual(partial.balances,[{playerId:'a',amount:100.01},{playerId:'b',amount:0},{playerId:'c',amount:-40.01}]);
+  const settled=T.calculateSettlements(players,games,plan.balances);
+  assert.equal(settled.toPay,0);assert.equal(settled.toReceive,0);assert.ok(settled.balances.every(b=>b.amount===0));
+  const next=T.calculateGame(100,[{playerId:'a',buyIns:1,finalChips:1},{playerId:'b',buyIns:1,finalChips:3}]);
+  assert.deepEqual(T.calculateSettlements(players,[...games,next],plan.balances).balances,[{playerId:'a',amount:-50},{playerId:'b',amount:50},{playerId:'c',amount:0}]);
+  const legacy=T.calculateSettlements(players,games,[{fromPlayerId:'b',toPlayerId:'a',amount:60}]);
+  assert.equal(legacy.toPay,40.01);assert.equal(legacy.toReceive,40.01);
+  assert.deepEqual(legacy.balances,[{playerId:'a',amount:40.01},{playerId:'b',amount:0},{playerId:'c',amount:-40.01}]);
+  assert.deepEqual({players,games},original);assert.deepEqual(T.calculatePlayerStats('a',games),stats);
+  const fractional=[{results:[{playerId:'a',profit:-2/3},{playerId:'b',profit:1/3},{playerId:'c',profit:1/3}]}];
+  const rounded=T.calculateSettlements(players,fractional);
+  assert.equal(rounded.toPay,rounded.toReceive);assert.ok(rounded.balances.every(p=>Math.abs(p.amount*100-Math.round(p.amount*100))<0.000001));
+  assert.ok(T.calculateSettlements(players,fractional,rounded.balances).balances.every(b=>b.amount===0));
+  assert.deepEqual(T.calculateSettlements([],[]),{balances:[],toPay:0,toReceive:0});
+});
 test('HTTP pages, saves, player reuse, deletion, legacy and protected files',async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'player-tracker-'));process.env.DATA_FILE=path.join(dir,'data.json');
   const original={players:[{id:'p1',name:'Manas'},{id:'p2',name:'Nidhish'}],games:[]};
@@ -24,6 +49,7 @@ test('HTTP pages, saves, player reuse, deletion, legacy and protected files',asy
   const base=`http://127.0.0.1:${server.address().port}`;
   const get=async()=> (await fetch(base+'/api/data')).json();
   const save=async input=>fetch(base+'/api/games',{method:'POST',body:JSON.stringify(input)});
+  const pay=async input=>fetch(base+'/api/settlements',{method:'POST',body:JSON.stringify(input)});
   try {
     for(const page of ['/','/game.html','/styles.css','/shared.js','/dashboard.js','/game.js']) { const res=await fetch(base+page);assert.equal(res.status,200);assert.ok((await res.text()).length>100); }
     const css = await fetch(base+'/styles.css?v=1');
@@ -40,11 +66,47 @@ test('HTTP pages, saves, player reuse, deletion, legacy and protected files',asy
     input.results[1].name='NEW PLAYER';assert.equal((await save(input)).status,201);assert.equal((await get()).players.length,3);
     for(const invalid of [{...input,buyIn:0},{...input,date:'2026-02-30'},{...input,results:[input.results[0]]},{...input,results:[input.results[0],{...input.results[1],name:'MANAS'}]},{...input,results:[input.results[0],{...input.results[1],finalChips:''}]}]) assert.equal((await save(invalid)).status,400);
     assert.equal((await get()).games.length,2);
+    const beforePayments=await get();
+    const payer=beforePayments.players.find(p=>p.name==='New Player').id;
+    const payment={playerId:payer,amount:-1000};
+    const bytesBefore=fs.readFileSync(process.env.DATA_FILE,'utf8');
+    for (const invalid of [null,{}, {...payment,playerId:'missing'},{...payment,amount:0},{...payment,amount:0.000000001},{...payment,amount:1.001},{...payment,amount:'100'},{fromPlayerId:payer,toPlayerId:'p1',amount:1000}]) assert.equal((await pay(invalid)).status,400);
+    for (const invalid of [{...payment,amount:-1000.01},{...payment,amount:1000},{...payment,amount:-250.55},{...payment,playerId:'p2'}]) assert.equal((await pay(invalid)).status,409);
+    assert.equal((await fetch(base+'/api/settlements',{method:'POST',body:'{'})).status,400);
+    assert.equal(fs.readFileSync(process.env.DATA_FILE,'utf8'),bytesBefore);
+    assert.equal((await pay(payment)).status,201);
+    data=await get();assert.equal(data.settlements.length,1);assert.equal(data.settlements[0].amount,-1000);assert.equal(data.settlements[0].playerId,payer);
+    assert.deepEqual(data.games,beforePayments.games);assert.deepEqual(data.players,beforePayments.players);
+    assert.deepEqual(T.calculatePlayerStats('p1',data.games),T.calculatePlayerStats('p1',beforePayments.games));
+    let balances=T.calculateSettlements(data.players,data.games,data.settlements);
+    assert.equal(balances.toPay,0);assert.equal(balances.toReceive,1000);assert.equal(balances.balances.find(b=>b.playerId==='p1').amount,1000);
+    assert.equal((await pay(payment)).status,409);
+    const nextSave=await save(input);assert.equal(nextSave.status,201);const nextGame=(await nextSave.json()).game;
+    data=await get();assert.equal(data.settlements.length,1);balances=T.calculateSettlements(data.players,data.games,data.settlements);assert.equal(balances.toPay,500);assert.equal(balances.toReceive,1500);
+    assert.equal((await fetch(base+'/api/games/'+nextGame.id,{method:'DELETE'})).status,200);
+    assert.equal((await pay({playerId:'p1',amount:1000})).status,201);
+    assert.equal((await pay({playerId:'p1',amount:1000})).status,409);
+    data=await get();assert.equal(data.settlements.length,2);balances=T.calculateSettlements(data.players,data.games,data.settlements);assert.equal(balances.toPay,0);assert.equal(balances.toReceive,0);
+    assert.deepEqual(data.games,beforePayments.games);assert.deepEqual(data.players,beforePayments.players);
+    assert.deepEqual(readData().settlements,data.settlements);assert.deepEqual(JSON.parse(fs.readFileSync(process.env.DATA_FILE,'utf8')),data);
     assert.equal((await fetch(base+'/api/games/'+game.id,{method:'DELETE'})).status,200);data=await get();assert.equal(T.calculatePlayerStats('p1',data.games).netProfit,500);
     assert.equal((await fetch(base+'/api/games/'+data.games[0].id,{method:'DELETE'})).status,200);data=await get();assert.equal(T.calculatePlayerStats('p1',data.games).netProfit,0);assert.equal(readData().games.length,0);
-    fs.writeFileSync(process.env.DATA_FILE,JSON.stringify({players:[...original.players,{id:'p3',name:'MANAS'}],games:[{id:'old',results:[{playerId:'p3',amount:100},{playerId:'p2',amount:-100}]}]}));
+    assert.equal(data.settlements.length,2);balances=T.calculateSettlements(data.players,data.games,data.settlements);assert.equal(balances.balances.find(b=>b.playerId==='p1').amount,-1000);assert.equal(balances.balances.find(b=>b.playerId===payer).amount,1000);
+    const legacy={players:[...original.players,{id:'p3',name:'MANAS'}],games:[{id:'old',results:[{playerId:'p3',amount:100},{playerId:'p2',amount:-100}]}],notes:{keep:'original metadata'}};
+    fs.writeFileSync(process.env.DATA_FILE,JSON.stringify(legacy));
     data=await get();assert.equal(data.players.length,2);assert.equal(data.games[0].results[0].playerId,'p1');assert.equal(T.calculatePlayerStats('p1',data.games).netProfit,100);
-    fs.writeFileSync(process.env.DATA_FILE,'broken JSON');assert.equal((await fetch(base+'/api/data')).status,500);assert.equal((await save(input)).status,500);assert.equal(fs.readFileSync(process.env.DATA_FILE,'utf8'),'broken JSON');
+    assert.equal((await pay({playerId:'p1',amount:100})).status,201);
+    const savedLegacy=JSON.parse(fs.readFileSync(process.env.DATA_FILE,'utf8'));
+    assert.deepEqual(savedLegacy.players,legacy.players);assert.deepEqual(savedLegacy.games,legacy.games);assert.deepEqual(savedLegacy.notes,legacy.notes);
+    savedLegacy.settlements[0].playerId='p3';
+    savedLegacy.settlements.push({id:'old-payment',fromPlayerId:'p2',toPlayerId:'p3',amount:20,createdAt:new Date().toISOString()});
+    fs.writeFileSync(process.env.DATA_FILE,JSON.stringify(savedLegacy));
+    data=await get();assert.equal(data.settlements[0].playerId,'p1');assert.equal(data.settlements[1].fromPlayerId,'p2');assert.equal(data.settlements[1].toPlayerId,'p1');
+    for (const settlements of [null,{},[{id:'bad',playerId:'p1',amount:0,createdAt:new Date().toISOString()}],[{id:'bad',playerId:'missing',amount:-100,createdAt:new Date().toISOString()}]]) {
+      const broken=JSON.stringify({...legacy,settlements});fs.writeFileSync(process.env.DATA_FILE,broken);
+      assert.equal((await fetch(base+'/api/data')).status,500);assert.equal((await pay(payment)).status,500);assert.equal(fs.readFileSync(process.env.DATA_FILE,'utf8'),broken);
+    }
+    fs.writeFileSync(process.env.DATA_FILE,'broken JSON');assert.equal((await fetch(base+'/api/data')).status,500);assert.equal((await save(input)).status,500);assert.equal((await pay(payment)).status,500);assert.equal(fs.readFileSync(process.env.DATA_FILE,'utf8'),'broken JSON');
     fs.unlinkSync(process.env.DATA_FILE);assert.deepEqual(await get(),{players:[],games:[]});assert.equal((await save(input)).status,201);assert.equal(readData().players.length,2);
   } finally { await new Promise(resolve=>server.close(resolve));fs.rmSync(dir,{recursive:true,force:true}); }
 });

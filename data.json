@@ -159,6 +159,82 @@
       ]
     },
     {
+      "id": "game_b0a39784-6199-4df1-9d7b-e7d9ce6f709c",
+      "name": "pseudo marwadi",
+      "date": "2026-11-02",
+      "createdAt": "2026-11-01T22:53:02.202Z",
+      "buyIn": 150,
+      "chipValue": 0.5,
+      "results": [
+        {
+          "playerId": "player_cb91154b-f47b-4f98-b98e-d68b34f2d5c0",
+          "buyIns": 2,
+          "finalChips": 0,
+          "invested": 300,
+          "finalValue": 0,
+          "profit": -300
+        },
+        {
+          "playerId": "player_6a95b0f8-2729-476a-99c7-b37bf2679fae",
+          "buyIns": 1,
+          "finalChips": 900,
+          "invested": 150,
+          "finalValue": 450,
+          "profit": 300
+        }
+      ]
+    },
+    {
+      "id": "game_414da234-60e4-43bd-9aca-6b523ef6824f",
+      "name": "poker after catan",
+      "date": "2026-11-02",
+      "createdAt": "2026-11-01T22:48:51.402Z",
+      "buyIn": 80,
+      "chipValue": 0.5,
+      "results": [
+        {
+          "playerId": "player_6a95b0f8-2729-476a-99c7-b37bf2679fae",
+          "buyIns": 6,
+          "finalChips": 365,
+          "invested": 480,
+          "finalValue": 182.5,
+          "profit": -297.5
+        },
+        {
+          "playerId": "p1",
+          "buyIns": 6,
+          "finalChips": 0,
+          "invested": 480,
+          "finalValue": 0,
+          "profit": -480
+        },
+        {
+          "playerId": "player_cb91154b-f47b-4f98-b98e-d68b34f2d5c0",
+          "buyIns": 2,
+          "finalChips": 2030,
+          "invested": 160,
+          "finalValue": 1015,
+          "profit": 855
+        },
+        {
+          "playerId": "player_d0eb3c2d-2f72-423b-9638-5bf118aabcb3",
+          "buyIns": 2,
+          "finalChips": 1045,
+          "invested": 160,
+          "finalValue": 522.5,
+          "profit": 362.5
+        },
+        {
+          "playerId": "player_5cf5c7e9-137e-4925-a911-7a3b5ecd9320",
+          "buyIns": 5.5,
+          "finalChips": 0,
+          "invested": 440,
+          "finalValue": 0,
+          "profit": -440
+        }
+      ]
+    },
+    {
       "id": "game_564d6cc8-8fe0-4858-848f-e4cab1b2f42a",
       "name": "renao poker",
       "date": "2026-10-25",
@@ -473,6 +549,62 @@
           "profit": -150
         }
       ]
+    }
+  ],
+  "settlements": [
+    {
+      "id": "settlement_60700d06-3cea-422c-9b17-f080da41a182",
+      "playerId": "player_cb91154b-f47b-4f98-b98e-d68b34f2d5c0",
+      "amount": 932.5,
+      "createdAt": "2026-12-04T18:30:40.552Z"
+    },
+    {
+      "id": "settlement_a9363f27-e068-4140-b6b4-05f19f98550b",
+      "playerId": "player_c28019f5-279d-4878-9313-a129a6ca2109",
+      "amount": 647.5,
+      "createdAt": "2026-12-04T18:30:41.709Z"
+    },
+    {
+      "id": "settlement_eac6865a-7ccf-4b56-ae29-1c02f516931c",
+      "playerId": "player_1f470540-1c78-4772-8e00-4d6f6f6b24a5",
+      "amount": 132.5,
+      "createdAt": "2026-12-04T18:30:42.536Z"
+    },
+    {
+      "id": "settlement_43112003-e11b-4292-9013-fb98288af44a",
+      "playerId": "player_d4d0ae7e-4129-4f63-b1e8-925d17b87ca7",
+      "amount": 75,
+      "createdAt": "2026-12-04T18:30:43.105Z"
+    },
+    {
+      "id": "settlement_cf400151-4d83-4b2b-bb79-e599ca2a9514",
+      "playerId": "player_9bddb740-e6af-4a8e-b39f-79e5ee056df8",
+      "amount": 55,
+      "createdAt": "2026-12-04T18:30:43.695Z"
+    },
+    {
+      "id": "settlement_fd44f566-a09e-4214-b0d4-cfe86f9f8b26",
+      "playerId": "player_5cf5c7e9-137e-4925-a911-7a3b5ecd9320",
+      "amount": -972.5,
+      "createdAt": "2026-12-04T18:30:45.134Z"
+    },
+    {
+      "id": "settlement_c05ffaf8-fc4a-4d52-9249-0be0ddf04ce7",
+      "playerId": "p1",
+      "amount": -520,
+      "createdAt": "2026-12-04T18:30:45.603Z"
+    },
+    {
+      "id": "settlement_0991de8e-e635-4c1e-b886-95eb46bbf9be",
+      "playerId": "player_6a95b0f8-2729-476a-99c7-b37bf2679fae",
+      "amount": -255,
+      "createdAt": "2026-12-04T18:30:46.054Z"
+    },
+    {
+      "id": "settlement_a4ef511b-a3ab-43ac-85bc-5ca9534ff0e5",
+      "playerId": "player_d0eb3c2d-2f72-423b-9638-5bf118aabcb3",
+      "amount": -95,
+      "createdAt": "2026-12-04T18:30:46.660Z"
     }
   ]
 }
